@@ -8,7 +8,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from laundry_route_feats.core import LaundryFeatureError
 from laundry_route_feats.dispatch_feat_builder import DispatchFeatureInput
@@ -28,10 +28,38 @@ ROUTE_MANIFEST: tuple[dict[str, str], ...] = (
     {"method": "POST", "path": "/api/v1/laundry/plants/encode", "summary": "Encode wash-plant telemetry via Welford normalizer"},
     {"method": "POST", "path": "/api/v1/laundry/leak-guard/audit", "summary": "Filter future-signoff leakage and encode OOF"},
     {"method": "POST", "path": "/api/v1/laundry/drift/evaluate", "summary": "Evaluate safe PSI and slice coverage"},
+    {"method": "POST", "path": "/api/v1/laundry/drift/duty-evaluate", "summary": "Adjudicate scoped duty alerts for a missing/correction batch"},
+    {"method": "GET", "path": "/api/v1/laundry/drift/duty-alerts", "summary": "Read back persisted duty alerts for a batch"},
+    {"method": "GET", "path": "/api/v1/laundry/drift/duty-runs", "summary": "Read back duty evaluation runs for a batch"},
+    {"method": "GET", "path": "/api/v1/laundry/drift/duty-alerts/{alert_id}/events", "summary": "Read append-only duty alert lifecycle events"},
+    {"method": "POST", "path": "/api/v1/laundry/drift/duty-accept", "summary": "Run cross-zone missing->correction acceptance and readback"},
     {"method": "POST", "path": "/api/v1/laundry/fallback/resolve", "summary": "Resolve timeout/OOD commercial-district fallback"},
     {"method": "POST", "path": "/api/v1/laundry/dispatch/compile", "summary": "Compile end-to-end dispatch feature batch"},
     {"method": "GET", "path": "/api/v1/laundry/receipts", "summary": "List persisted feature receipts"},
     {"method": "GET", "path": "/api/v1/laundry/receipts/{receipt_id}", "summary": "Fetch a single receipt manifest"},
+)
+
+DUTY_EVALUATE_PATHS = frozenset(
+    {
+        "/api/v1/laundry/drift/duty-evaluate",
+        "/api/v1/laundry/drift/alerts/evaluate",
+        "/api/v1/laundry/duty-alerts/evaluate",
+        "/api/v1/laundry/duty/evaluate",
+    }
+)
+DUTY_ALERTS_READ_PATHS = frozenset(
+    {
+        "/api/v1/laundry/drift/duty-alerts",
+        "/api/v1/laundry/drift/alerts",
+        "/api/v1/laundry/duty-alerts",
+        "/api/v1/laundry/duty/alerts",
+    }
+)
+DUTY_RUNS_READ_PATHS = frozenset(
+    {
+        "/api/v1/laundry/drift/duty-runs",
+        "/api/v1/laundry/duty-runs",
+    }
 )
 
 
@@ -60,6 +88,7 @@ class LaundryRouteApp:
         """Dispatch an HTTP request and return (status_code, json_dict)."""
         parsed = urlparse(raw_path)
         path = parsed.path.rstrip("/") or "/"
+        query = parse_qs(parsed.query)
         verb = method.upper()
         body = payload or {}
 
@@ -137,7 +166,80 @@ class LaundryRouteApp:
                     slice_inputs=slice_inputs,
                     obs_ts=obs_ts,
                 )
-                return 200, report.to_dict()
+                response = report.to_dict()
+                # Optional duty-alert adjudication embedded in the drift evaluation:
+                # either an explicit {"duty_batch": {...}} block or a batch-shaped body
+                # (batch_id + plants with report/missing state).
+                duty_payload = body.get("duty_batch") or body.get("duty")
+                if duty_payload is None and ("batch_id" in body or "batch" in body) and isinstance(body.get("plants"), list):
+                    duty_payload = body
+                if isinstance(duty_payload, dict):
+                    duty_result = self.pipeline.run_duty_alert_batch(duty_payload)
+                    response["duty_alerts"] = duty_result
+                    response["duty_alert_summary"] = {
+                        "batch_id": duty_result["run"]["batch_id"],
+                        "run_id": duty_result["run"]["run_id"],
+                        "verdict": duty_result["verdict"],
+                        "baseline_ref": duty_result["baseline_ref"],
+                        "active_alert_ids": duty_result["active_alert_ids"],
+                        "withdrawn": duty_result["reconciliation"]["withdrawn"],
+                        "cleared": duty_result["reconciliation"]["cleared"],
+                        "receipt_id": duty_result.get("receipt", {}).get("receipt_id"),
+                    }
+                return 200, response
+
+            if verb == "POST" and path in DUTY_EVALUATE_PATHS:
+                return 200, self.pipeline.run_duty_alert_batch(body)
+
+            if verb == "POST" and path in (
+                "/api/v1/laundry/drift/duty-accept",
+                "/api/v1/laundry/duty-accept",
+            ):
+                from laundry_route_feats.turnaround_drift_watch.duty_scenario import (
+                    load_duty_scenario,
+                    run_duty_scenario_acceptance,
+                )
+
+                scenario = body.get("scenario")
+                if scenario is None:
+                    scenario_path = body.get("scenario_path")
+                    scenario = load_duty_scenario(scenario_path) if scenario_path else None
+                if scenario is None:
+                    return 422, {
+                        "error": "INVALID_PAYLOAD",
+                        "message": "duty-accept requires 'scenario' object or 'scenario_path'.",
+                    }
+                report = run_duty_scenario_acceptance(self.pipeline, scenario=scenario)
+                return (200 if report["ok"] else 409), report
+
+            if verb == "GET" and path in DUTY_ALERTS_READ_PATHS:
+                batch_id = (query.get("batch_id") or [body.get("batch_id") if isinstance(body, dict) else None])[0]
+                status = (query.get("status") or [None])[0]
+                limit = int((query.get("limit") or ["200"])[0])
+                if not batch_id:
+                    return 422, {"error": "INVALID_PAYLOAD", "message": "query parameter 'batch_id' is required."}
+                return 200, {
+                    "batch_id": batch_id,
+                    "status": status,
+                    "alerts": self.pipeline.duty_desk.list_alerts(
+                        batch_id=str(batch_id), status=status, limit=limit
+                    ),
+                }
+
+            if verb == "GET" and path in DUTY_RUNS_READ_PATHS:
+                batch_id = (query.get("batch_id") or [None])[0]
+                limit = int((query.get("limit") or ["20"])[0])
+                return 200, {
+                    "batch_id": batch_id,
+                    "runs": self.pipeline.duty_desk.list_runs(batch_id=batch_id, limit=limit),
+                }
+
+            if verb == "GET" and path.startswith("/api/v1/laundry/drift/duty-alerts/") and path.endswith("/events"):
+                alert_id = path.split("/")[6]
+                return 200, {
+                    "alert_id": alert_id,
+                    "events": self.pipeline.duty_desk.list_alert_events(alert_id),
+                }
 
             if verb == "POST" and path == "/api/v1/laundry/fallback/resolve":
                 zone_id = str(body["zone_id"])
@@ -199,6 +301,7 @@ class LaundryRouteApp:
                     profiles_payload=body.get("profiles"),
                     obs_ts=int(body["obs_ts"]) if body.get("obs_ts") is not None else None,
                     use_cache=bool(body.get("use_cache", True)),
+                    duty_payload=body.get("duty_batch") or body.get("duty"),
                 )
                 return 200, res
 

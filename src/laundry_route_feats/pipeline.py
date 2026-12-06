@@ -29,7 +29,11 @@ from laundry_route_feats.plant_schema_catalog import (
     OperatorGenerationSpec,
     PlantSchemaCatalogService,
 )
-from laundry_route_feats.turnaround_drift_watch import TurnaroundDriftWatchService
+from laundry_route_feats.turnaround_drift_watch import (
+    DutyAlertDeskService,
+    TurnaroundDriftWatchService,
+    sanitize_receipt_id_part,
+)
 from laundry_route_feats.washer_load_encoder import (
     PlantTelemetryRecord,
     WasherLoadEncoderService,
@@ -92,6 +96,7 @@ class LaundryFeaturePipeline:
         self.encoder = WasherLoadEncoderService(self.store, policy=self.policy)
         self.leak_guard = PickupLeakGuardService(policy=self.policy)
         self.drift_watch = TurnaroundDriftWatchService(self.store, policy=self.policy)
+        self.duty_desk = DutyAlertDeskService(self.store, policy=self.policy)
         self.builder = DispatchFeatBuilderService(self.store, policy=self.policy)
         self.receipts = LaundryFeatReceiptService(self.store, state_dir=state_dir)
 
@@ -152,6 +157,81 @@ class LaundryFeaturePipeline:
             "receipt": receipt.to_dict(),
         }
 
+    def run_duty_alert_batch(
+        self,
+        duty_payload: dict[str, Any],
+        *,
+        record_receipt: bool = True,
+    ) -> dict[str, Any]:
+        """Adjudicate one missing-report/correction batch and persist duty alerts + receipt.
+
+        The receipt id is stable per ``batch_id`` (``rcpt_duty_<batch_id>``), so rerunning
+        the same batch with late corrections upserts the same dispatch receipt and its
+        manifest explicitly records the withdrawn alerts.
+        """
+        payload = dict(duty_payload)
+        batch_id = str(payload.get("batch_id") or payload.get("batch") or "UNNAMED_BATCH")
+        obs_ts = int(payload.get("obs_ts") or payload.get("evaluated_at") or 1733400000)
+        generation = self.catalog.resolve_at(obs_ts)
+
+        result = self.duty_desk.evaluate_batch(payload, generation=generation)
+        out = result.to_dict()
+
+        receipt_dict: dict[str, Any] | None = None
+        if record_receipt:
+            psi_status_map = {
+                "HAS_ACTIVE_ALERT": "DUTY_HAS_ACTIVE_ALERT",
+                "PENDING_CONFIRMATION": "DUTY_PENDING_CONFIRMATION",
+                "ALL_CLEAR": "DUTY_ALL_CLEAR",
+            }
+            recon = out["reconciliation"]
+
+            def _closure_brief(record: dict[str, Any]) -> dict[str, Any]:
+                return {
+                    "alert_id": record["alert_id"],
+                    "alert_code": record["alert_code"],
+                    "scope_type": record["scope_type"],
+                    "scope_id": record["scope_id"],
+                    "status": record["status"],
+                    "closure_reason": record.get("closure_reason"),
+                    "withdrawn_run_id": record.get("withdrawn_run_id"),
+                }
+
+            duty_details = {
+                "event": "duty_alert_evaluation",
+                "batch_id": batch_id,
+                "run_id": result.run.run_id,
+                "revision": result.run.revision,
+                "verdict": result.run.verdict,
+                "baseline_ref": out["baseline_ref"],
+                "coverage": out["coverage"],
+                "raised": [a["alert_id"] for a in recon["raised"]],
+                "reaffirmed": [a["alert_id"] for a in recon["reaffirmed"]],
+                "withdrawn": [_closure_brief(a) for a in recon["withdrawn"]],
+                "cleared": [_closure_brief(a) for a in recon["cleared"]],
+                "active_alert_ids": out["active_alert_ids"],
+                "pending_confirmation": out["pending_confirmation"],
+                "guardrail_rejections": out["guardrail_rejections"],
+                "alert_readback": out["alert_readback"]["alerts"],
+            }
+            receipt_id = str(payload.get("receipt_id") or f"rcpt_duty_{sanitize_receipt_id_part(batch_id)}")
+            receipt = self.receipts.record_receipt(
+                generation=generation,
+                obs_ts=obs_ts,
+                batch_size=int(out["coverage"]["total_plants"]),
+                invalidation_records=(),
+                leak_rejected_count=0,
+                fallback_count=0,
+                batch_parity_max_diff=0.0,
+                psi_status=psi_status_map[result.run.verdict],
+                created_at=int(payload.get("evaluated_at") or obs_ts),
+                receipt_id=receipt_id,
+                details={"duty": duty_details},
+            )
+            receipt_dict = receipt.to_dict()
+            out["receipt"] = receipt_dict
+        return out
+
     def run_dispatch_batch(
         self,
         *,
@@ -160,6 +240,7 @@ class LaundryFeaturePipeline:
         profiles_payload: dict[str, Any] | None = None,
         obs_ts: int | None = None,
         use_cache: bool = True,
+        duty_payload: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Execute the full 7-module dispatch feature compilation pipeline."""
         if telemetry_payload is None or orders_payload is None or profiles_payload is None:
@@ -283,6 +364,10 @@ class LaundryFeaturePipeline:
         compiled_batch = self.builder.compile_batch(compiled_inputs, generation, use_cache=use_cache)
         parity_report = self.builder.verify_batch_invariance(compiled_inputs, generation)
 
+        duty_result = None
+        if duty_payload is not None:
+            duty_result = self.run_duty_alert_batch(duty_payload)
+
         inv_records = (
             CacheInvalidationRecord("washer_load_encoder", 0, self.encoder.count_valid_cache()),
             CacheInvalidationRecord("turnaround_drift_watch", 0, self.drift_watch.count_valid_cache()),
@@ -316,6 +401,7 @@ class LaundryFeaturePipeline:
             "compiled_batch": compiled_batch.to_dict(),
             "batch_parity": parity_report.to_dict(),
             "receipt": receipt.to_dict(),
+            **({"duty_alerts": duty_result} if duty_result is not None else {}),
         }
 
     def run_degraded_scenario(self) -> dict[str, Any]:

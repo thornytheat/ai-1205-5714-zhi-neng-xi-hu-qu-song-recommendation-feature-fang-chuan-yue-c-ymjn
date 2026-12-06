@@ -1,0 +1,279 @@
+{
+  "scenario_id": "duty_alert_cross_zone_missing_correction_2611",
+  "title": "跨商圈工厂集中缺报 -> 证据裁定值班告警 -> 迟到更正重跑撤回",
+  "batch_id": "BATCH-DUTY-2611-CROSSZONE",
+  "description": "同一批 8 家工厂横跨 5 个商圈。t0 快照中 5 家缺报（CBD_WUJIAOCHANG 与 CBD_JINGAN 整片商圈缺报），1 家已上报工厂存在 1.28 的爆仓级读数（后被证实为传感器比例错误）。值班台必须：立即对有证据的工厂发出范围受控的 OVERFLOW_RISK，对集中缺报发出批次覆盖告警，对整片缺报商圈标记 PENDING_CONFIRMATION，并拒绝把剩余 3 个样本与全网基线直接比较产生的残余 PSI 误报。t1 迟到更正到达后重跑同一 batch_id：错误爆仓告警与集中缺报告警撤回，待确认商圈解除，派单收据反映撤回。两次评估的分桶与参考比例均钉住基线 load_baseline_network v1；文件同时给出 v2 用于换版并发校验。",
+  "roster": [
+    {"plant_id": "PLANT_DA_LJZ_A", "zone_id": "CBD_LUJIAZUI"},
+    {"plant_id": "PLANT_DA_LJZ_B", "zone_id": "CBD_LUJIAZUI"},
+    {"plant_id": "PLANT_DA_XJH_A", "zone_id": "CBD_XUJIAHUI"},
+    {"plant_id": "PLANT_DA_XJH_B", "zone_id": "CBD_XUJIAHUI"},
+    {"plant_id": "PLANT_DA_WJC_A", "zone_id": "CBD_WUJIAOCHANG"},
+    {"plant_id": "PLANT_DA_WJC_B", "zone_id": "CBD_WUJIAOCHANG"},
+    {"plant_id": "PLANT_DA_HQ_A", "zone_id": "CBD_HONGQIAO"},
+    {"plant_id": "PLANT_DA_JA_A", "zone_id": "CBD_JINGAN"}
+  ],
+  "baselines": [
+    {
+      "baseline_id": "load_baseline_network",
+      "version": 1,
+      "published_at": 1733300000,
+      "source": "network_load_baseline_202611",
+      "bin_edges": [0.0, 0.4, 0.55, 0.65, 0.75, 0.85, 0.95, 1.1, 2.0],
+      "expected_probs": [0.04, 0.10, 0.16, 0.20, 0.22, 0.16, 0.08, 0.04]
+    },
+    {
+      "baseline_id": "load_baseline_network",
+      "version": 2,
+      "published_at": 1733400400,
+      "source": "network_load_baseline_202612_rebucket",
+      "bin_edges": [0.0, 0.3, 0.5, 0.7, 0.85, 1.0, 1.25, 2.0],
+      "expected_probs": [0.10, 0.16, 0.22, 0.20, 0.14, 0.10, 0.08]
+    }
+  ],
+  "snapshots": [
+    {
+      "revision": 1,
+      "snapshot_id": "duty-2611-t0-collective-missing",
+      "kind": "initial_missing_report",
+      "obs_ts": 1733400600,
+      "evaluated_at": 1733400600,
+      "baseline_id": "load_baseline_network",
+      "baseline_version": 1,
+      "policy_overrides": {
+        "duty_overflow_load_threshold": 1.0,
+        "duty_critical_load_threshold": 1.25,
+        "duty_collective_missing_ratio": 0.34,
+        "duty_collective_missing_min_plants": 2,
+        "duty_psi_min_sample_count": 12,
+        "duty_zone_psi_min_sample_count": 3
+      },
+      "plants": [
+        {
+          "plant_id": "PLANT_DA_LJZ_A",
+          "zone_id": "CBD_LUJIAZUI",
+          "reported": true,
+          "telemetry_ts": 1733400560,
+          "weighted_plant_load": 0.72,
+          "dry_clean_ratio": 0.74,
+          "pressing_ratio": 0.70,
+          "slot_capacity_ratio": 0.66,
+          "courier_slots": [
+            {"slot_id": "S09", "remaining": 14, "capacity": 20, "eta_min": 22.0}
+          ],
+          "status": "normal"
+        },
+        {
+          "plant_id": "PLANT_DA_XJH_A",
+          "zone_id": "CBD_XUJIAHUI",
+          "reported": true,
+          "telemetry_ts": 1733400590,
+          "weighted_plant_load": 1.28,
+          "dry_clean_ratio": 1.15,
+          "pressing_ratio": 1.42,
+          "slot_capacity_ratio": 0.08,
+          "courier_slots": [
+            {"slot_id": "S09", "remaining": 1, "capacity": 12, "eta_min": 96.0}
+          ],
+          "status": "sensor_scale_anomaly_suspected",
+          "note": "t0 读数为传感器比例错误导致的虚高，t1 由工厂回放更正为 0.78"
+        },
+        {
+          "plant_id": "PLANT_DA_HQ_A",
+          "zone_id": "CBD_HONGQIAO",
+          "reported": true,
+          "telemetry_ts": 1733400575,
+          "weighted_plant_load": 0.66,
+          "dry_clean_ratio": 0.63,
+          "pressing_ratio": 0.60,
+          "slot_capacity_ratio": 0.71,
+          "courier_slots": [
+            {"slot_id": "S09", "remaining": 10, "capacity": 15, "eta_min": 24.0}
+          ],
+          "status": "normal"
+        },
+        {
+          "plant_id": "PLANT_DA_LJZ_B",
+          "zone_id": "CBD_LUJIAZUI",
+          "reported": false,
+          "missing_reason": "uplink_timeout",
+          "telemetry_ts": null
+        },
+        {
+          "plant_id": "PLANT_DA_XJH_B",
+          "zone_id": "CBD_XUJIAHUI",
+          "reported": false,
+          "missing_reason": "uplink_failure",
+          "telemetry_ts": null
+        },
+        {
+          "plant_id": "PLANT_DA_WJC_A",
+          "zone_id": "CBD_WUJIAOCHANG",
+          "reported": false,
+          "missing_reason": "factory_gateway_down",
+          "telemetry_ts": null
+        },
+        {
+          "plant_id": "PLANT_DA_WJC_B",
+          "zone_id": "CBD_WUJIAOCHANG",
+          "reported": false,
+          "missing_reason": "factory_gateway_down",
+          "telemetry_ts": null
+        },
+        {
+          "plant_id": "PLANT_DA_JA_A",
+          "zone_id": "CBD_JINGAN",
+          "reported": false,
+          "missing_reason": "telemetry_timeout",
+          "telemetry_ts": null
+        }
+      ]
+    },
+    {
+      "revision": 2,
+      "snapshot_id": "duty-2611-t1-late-correction",
+      "kind": "late_correction_rerun",
+      "obs_ts": 1733401200,
+      "evaluated_at": 1733401200,
+      "baseline_id": "load_baseline_network",
+      "baseline_version": 1,
+      "is_correction": true,
+      "corrections": [
+        {
+          "plant_id": "PLANT_DA_XJH_A",
+          "field": "weighted_plant_load",
+          "before": 1.28,
+          "after": 0.78,
+          "reason": "sensor_scale_correction",
+          "source": "factory_telemetry_replay",
+          "corrected_at": 1733401100
+        }
+      ],
+      "policy_overrides": {
+        "duty_overflow_load_threshold": 1.0,
+        "duty_critical_load_threshold": 1.25,
+        "duty_collective_missing_ratio": 0.34,
+        "duty_collective_missing_min_plants": 2,
+        "duty_psi_min_sample_count": 12,
+        "duty_zone_psi_min_sample_count": 3
+      },
+      "plants": [
+        {
+          "plant_id": "PLANT_DA_LJZ_A",
+          "zone_id": "CBD_LUJIAZUI",
+          "reported": true,
+          "telemetry_ts": 1733401160,
+          "weighted_plant_load": 0.72,
+          "dry_clean_ratio": 0.74,
+          "pressing_ratio": 0.70,
+          "slot_capacity_ratio": 0.66,
+          "status": "normal"
+        },
+        {
+          "plant_id": "PLANT_DA_LJZ_B",
+          "zone_id": "CBD_LUJIAZUI",
+          "reported": true,
+          "telemetry_ts": 1733401150,
+          "weighted_plant_load": 0.52,
+          "dry_clean_ratio": 0.50,
+          "pressing_ratio": 0.55,
+          "slot_capacity_ratio": 0.78,
+          "status": "late_report_arrived"
+        },
+        {
+          "plant_id": "PLANT_DA_XJH_A",
+          "zone_id": "CBD_XUJIAHUI",
+          "reported": true,
+          "telemetry_ts": 1733401190,
+          "weighted_plant_load": 0.78,
+          "dry_clean_ratio": 0.80,
+          "pressing_ratio": 0.75,
+          "slot_capacity_ratio": 0.58,
+          "status": "corrected",
+          "correction": {
+            "field": "weighted_plant_load",
+            "before": 1.28,
+            "after": 0.78,
+            "reason": "sensor_scale_correction"
+          }
+        },
+        {
+          "plant_id": "PLANT_DA_XJH_B",
+          "zone_id": "CBD_XUJIAHUI",
+          "reported": true,
+          "telemetry_ts": 1733401140,
+          "weighted_plant_load": 0.90,
+          "dry_clean_ratio": 0.92,
+          "pressing_ratio": 0.88,
+          "slot_capacity_ratio": 0.42,
+          "status": "late_report_arrived"
+        },
+        {
+          "plant_id": "PLANT_DA_WJC_A",
+          "zone_id": "CBD_WUJIAOCHANG",
+          "reported": true,
+          "telemetry_ts": 1733401130,
+          "weighted_plant_load": 0.62,
+          "dry_clean_ratio": 0.60,
+          "pressing_ratio": 0.64,
+          "slot_capacity_ratio": 0.72,
+          "status": "gateway_recovered"
+        },
+        {
+          "plant_id": "PLANT_DA_WJC_B",
+          "zone_id": "CBD_WUJIAOCHANG",
+          "reported": true,
+          "telemetry_ts": 1733401135,
+          "weighted_plant_load": 0.36,
+          "dry_clean_ratio": 0.35,
+          "pressing_ratio": 0.38,
+          "slot_capacity_ratio": 0.91,
+          "status": "gateway_recovered_low_load"
+        },
+        {
+          "plant_id": "PLANT_DA_HQ_A",
+          "zone_id": "CBD_HONGQIAO",
+          "reported": true,
+          "telemetry_ts": 1733401175,
+          "weighted_plant_load": 0.66,
+          "dry_clean_ratio": 0.63,
+          "pressing_ratio": 0.60,
+          "slot_capacity_ratio": 0.71,
+          "status": "normal"
+        },
+        {
+          "plant_id": "PLANT_DA_JA_A",
+          "zone_id": "CBD_JINGAN",
+          "reported": true,
+          "telemetry_ts": 1733401120,
+          "weighted_plant_load": 0.97,
+          "dry_clean_ratio": 0.98,
+          "pressing_ratio": 0.95,
+          "slot_capacity_ratio": 0.35,
+          "status": "late_report_arrived_near_capacity"
+        }
+      ]
+    }
+  ],
+  "acceptance_expectations": {
+    "snapshot_1": {
+      "verdict": "HAS_ACTIVE_ALERT",
+      "active_codes_include": ["OVERFLOW_RISK", "COLLECTIVE_MISSING_REPORT"],
+      "overflow_plant_id": "PLANT_DA_XJH_A",
+      "pending_zones": ["CBD_JINGAN", "CBD_WUJIAOCHANG"],
+      "guardrail_codes_include": ["RESIDUAL_PSI_VS_NETWORK_BASELINE_WITH_MISSING"],
+      "forbidden_codes": ["LOAD_DRIFT", "ZONE_LOAD_DRIFT"]
+    },
+    "baseline_concurrency": {
+      "pin_baseline_id": "load_baseline_network",
+      "pin_version": 1,
+      "swap_version": 2
+    },
+    "snapshot_2": {
+      "verdict": "ALL_CLEAR",
+      "withdrawn_codes_include": ["OVERFLOW_RISK", "COLLECTIVE_MISSING_REPORT"],
+      "cleared_zone_codes": ["ZONE_REPORT_MISSING_PENDING_CONFIRMATION"],
+      "receipt_id": "rcpt_duty_BATCH-DUTY-2611-CROSSZONE"
+    }
+  }
+}
