@@ -1,0 +1,73 @@
+{
+  "obs_ts": 1733400000,
+  "lookback_sec": 86400,
+  "historical_orders": [
+    {"order_id": "ORD-1001", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733320000, "signoff_ts": 1733341600, "on_time": 1, "turnaround_hours": 6.0},
+    {"order_id": "ORD-1002", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733321800, "signoff_ts": 1733345200, "on_time": 1, "turnaround_hours": 6.5},
+    {"order_id": "ORD-1003", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733324000, "signoff_ts": 1733352800, "on_time": 0, "turnaround_hours": 8.0},
+    {"order_id": "ORD-1004", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "coat", "order_ts": 1733326000, "signoff_ts": 1733354800, "on_time": 1, "turnaround_hours": 8.0},
+    {"order_id": "ORD-1005", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "afternoon", "garment_tier": "suit", "order_ts": 1733330000, "signoff_ts": 1733355200, "on_time": 1, "turnaround_hours": 7.0},
+    {"order_id": "ORD-1006", "zone_id": "CBD_XUJIAHUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733322000, "signoff_ts": 1733347200, "on_time": 1, "turnaround_hours": 7.0},
+    {"order_id": "ORD-1007", "zone_id": "CBD_XUJIAHUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733325000, "signoff_ts": 1733357400, "on_time": 0, "turnaround_hours": 9.0},
+    {"order_id": "ORD-1008", "zone_id": "CBD_XUJIAHUI", "slot_bucket": "morning", "garment_tier": "silk", "order_ts": 1733329000, "signoff_ts": 1733354200, "on_time": 1, "turnaround_hours": 7.0},
+    {"order_id": "ORD-1009", "zone_id": "CBD_JINGAN", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733318000, "signoff_ts": 1733343200, "on_time": 1, "turnaround_hours": 7.0},
+    {"order_id": "ORD-1010", "zone_id": "CBD_JINGAN", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733321000, "signoff_ts": 1733357000, "on_time": 0, "turnaround_hours": 10.0},
+    {"order_id": "ORD-1011", "zone_id": "CBD_HONGQIAO", "slot_bucket": "afternoon", "garment_tier": "coat", "order_ts": 1733332000, "signoff_ts": 1733360800, "on_time": 1, "turnaround_hours": 8.0},
+    {"order_id": "ORD-1012", "zone_id": "CBD_HONGQIAO", "slot_bucket": "afternoon", "garment_tier": "coat", "order_ts": 1733334000, "signoff_ts": 1733366400, "on_time": 0, "turnaround_hours": 9.0},
+    {"order_id": "ORD-1013", "zone_id": "CBD_WUJIAOCHANG", "slot_bucket": "morning", "garment_tier": "daily", "order_ts": 1733335000, "signoff_ts": 1733360200, "on_time": 0, "turnaround_hours": 7.0},
+    {"order_id": "ORD-1014", "zone_id": "CBD_WUJIAOCHANG", "slot_bucket": "morning", "garment_tier": "daily", "order_ts": 1733337000, "signoff_ts": 1733365800, "on_time": 0, "turnaround_hours": 8.0},
+    {"order_id": "ORD-1015", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733380000, "signoff_ts": 1733400000, "on_time": 0, "turnaround_hours": 5.5},
+    {"order_id": "ORD-1016", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733382000, "signoff_ts": 1733407200, "on_time": 0, "turnaround_hours": 7.0},
+    {"order_id": "ORD-1017", "zone_id": "CBD_XUJIAHUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733384000, "signoff_ts": 1733412800, "on_time": 1, "turnaround_hours": 8.0},
+    {"order_id": "ORD-1018", "zone_id": "CBD_JINGAN", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733400600, "signoff_ts": 1733425800, "on_time": 1, "turnaround_hours": 7.0},
+    {"order_id": "ORD-1019", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733310000, "signoff_ts": 1733331600, "on_time": 1, "turnaround_hours": 6.0},
+    {"order_id": "ORD-1020", "zone_id": "CBD_LUJIAZUI", "slot_bucket": "morning", "garment_tier": "suit", "order_ts": 1733300000, "signoff_ts": 1733310000, "on_time": 1, "turnaround_hours": 2.8}
+  ],
+  "dispatch_requests": [
+    {
+      "request_id": "REQ-5714-01",
+      "plant_id": "PLANT_SH_PUDONG",
+      "zone_id": "CBD_LUJIAZUI",
+      "slot_bucket": "morning",
+      "garment_tier": "suit",
+      "distance_km": 3.4,
+      "obs_ts": 1733400000
+    },
+    {
+      "request_id": "REQ-5714-02",
+      "plant_id": "PLANT_SH_MINHANG",
+      "zone_id": "CBD_XUJIAHUI",
+      "slot_bucket": "morning",
+      "garment_tier": "suit",
+      "distance_km": 4.8,
+      "obs_ts": 1733400000
+    },
+    {
+      "request_id": "REQ-5714-03",
+      "plant_id": "PLANT_SH_BAOSHAN",
+      "zone_id": "CBD_WUJIAOCHANG",
+      "slot_bucket": "morning",
+      "garment_tier": "daily",
+      "distance_km": 5.1,
+      "obs_ts": 1733400000
+    },
+    {
+      "request_id": "REQ-5714-04",
+      "plant_id": "PLANT_SH_JIADING",
+      "zone_id": "CBD_HONGQIAO",
+      "slot_bucket": "afternoon",
+      "garment_tier": "coat",
+      "distance_km": 6.7,
+      "obs_ts": 1733400000
+    },
+    {
+      "request_id": "REQ-5714-05",
+      "plant_id": "PLANT_SH_SONGJIANG",
+      "zone_id": "CBD_JINGAN",
+      "slot_bucket": "morning",
+      "garment_tier": "suit",
+      "distance_km": 19.5,
+      "obs_ts": 1733400000
+    }
+  ]
+}

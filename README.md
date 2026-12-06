@@ -1,0 +1,58 @@
+> 本地环境准备见 [RUNNING.md](RUNNING.md)。当前执行环境不提供 Docker，不要先尝试 `docker compose`。
+
+# laundry_route_feats · 智能洗护取送推荐特征防穿越与超时兜底服务
+
+面向同城洗护工厂产能实时特征流与时段履约特征算子世代的纯 Python 3.11 标准库后端服务（CLI + JSON HTTP API），输出严防未来签收标签穿越、具备商圈历史兜底与批次不变性的派单特征批。
+
+## 核心对象与工程结构
+
+- **服务端口**：宿主机默认 `18614` 映射容器 `8000`
+- **依赖边界**：Python 3.11 纯标准库零第三方依赖（`sqlite3` WAL、`http.server.ThreadingHTTPServer`、`argparse`、`decimal`、`unittest`）
+- **七大独立领域子包**（`src/laundry_route_feats/`）：
+  - `plant_schema_catalog/`：算子世代半开时间窗注册、重叠检测与 SQLite WAL 乐观版本提交
+  - `washer_load_encoder/`：中央洗护工厂干洗/整烫负荷率、取件时段容量与 Welford 在线标准化
+  - `pickup_leak_guard/`：严格 `[obs_ts - lookback, obs_ts)` 水位线过滤与折外（OOF）平滑目标编码
+  - `turnaround_drift_watch/`：负载分布 PSI 偏移监控与空桶/零正样本安全切片评估
+  - `zone_history_fallback/`：温度缩放校准、OOD 距离拒识与遥测超时商圈历史画像兜底
+  - `dispatch_feat_builder/`：带有效槽位掩码的批次不变序列特征编译与世代缓存校验
+  - `laundry_feat_receipt/`：跨模块缓存失效记录、防穿越审计计数与原子 JSON 清单落盘
+
+## 快速运行
+
+### 运行单元测试
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+```
+
+### 运行 CLI 演示与退化场景自检
+
+```bash
+PYTHONPATH=src python3 -m laundry_route_feats.cli demo
+PYTHONPATH=src python3 -m laundry_route_feats.cli degraded
+```
+
+### 启动 HTTP API 服务
+
+```bash
+PYTHONPATH=src python3 -m laundry_route_feats.server --host 0.0.0.0 --port 8000
+```
+
+或通过容器编排启动：
+
+```bash
+docker compose up --build
+```
+
+### 核心接口
+
+- `GET /healthz`：存活探针与当前激活算子世代版本
+- `GET /routes`：结构化接口清单
+- `GET /api/v1/laundry/generations`：查询算子世代列表与激活游标
+- `POST /api/v1/laundry/generations/advance`：乐观锁推进算子世代并级联失效下游缓存
+- `POST /api/v1/laundry/plants/encode`：Welford 稳定归一化编码洗护工厂负载
+- `POST /api/v1/laundry/leak-guard/audit`：未来签收防穿越过滤与 OOF 目标编码
+- `POST /api/v1/laundry/drift/evaluate`：安全 PSI 与切片覆盖率计算
+- `POST /api/v1/laundry/fallback/resolve`：遥测超时与 OOD 商圈历史画像兜底
+- `POST /api/v1/laundry/dispatch/compile`：执行端到端派单特征批编译并落盘收据
+- `GET /api/v1/laundry/receipts`：查询历史派单特征审计收据

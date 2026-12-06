@@ -1,0 +1,94 @@
+{
+  "obs_ts": 1733400000,
+  "plants": [
+    {
+      "plant_id": "PLANT_SH_PUDONG",
+      "zone_id": "CBD_LUJIAZUI",
+      "telemetry_ts": 1733399940,
+      "dry_clean_load": 148.0,
+      "dry_clean_capacity": 200.0,
+      "pressing_load": 112.0,
+      "pressing_capacity": 160.0,
+      "courier_slots": [
+        {"slot_id": "S09", "remaining": 14, "capacity": 20, "eta_min": 22.0},
+        {"slot_id": "S10", "remaining": 9, "capacity": 20, "eta_min": 28.0},
+        {"slot_id": "S11", "remaining": 16, "capacity": 20, "eta_min": 18.0}
+      ],
+      "recent_load_series": [0.71, 0.73, 0.75, 0.72, 0.74, 0.76, 0.73, 0.74],
+      "raw_logit": 1.45,
+      "status": "normal"
+    },
+    {
+      "plant_id": "PLANT_SH_MINHANG",
+      "zone_id": "CBD_XUJIAHUI",
+      "telemetry_ts": 1733399910,
+      "dry_clean_load": 166.0,
+      "dry_clean_capacity": 180.0,
+      "pressing_load": 134.0,
+      "pressing_capacity": 150.0,
+      "courier_slots": [
+        {"slot_id": "S09", "remaining": 4, "capacity": 18, "eta_min": 36.0}
+      ],
+      "recent_load_series": [10000000.0001, 10000000.0002, 10000000.0001, 10000000.0003, 10000000.0002, 10000000.0001],
+      "raw_logit": 0.82,
+      "status": "high_offset_telemetry"
+    },
+    {
+      "plant_id": "PLANT_SH_BAOSHAN",
+      "zone_id": "CBD_WUJIAOCHANG",
+      "telemetry_ts": 1733399955,
+      "dry_clean_load": 90.0,
+      "dry_clean_capacity": 150.0,
+      "pressing_load": 60.0,
+      "pressing_capacity": 100.0,
+      "courier_slots": [
+        {"slot_id": "S09", "remaining": 10, "capacity": 15, "eta_min": 24.0},
+        {"slot_id": "S10", "remaining": 12, "capacity": 15, "eta_min": 21.0},
+        {"slot_id": "S11", "remaining": 11, "capacity": 15, "eta_min": 25.0},
+        {"slot_id": "S12", "remaining": 8, "capacity": 15, "eta_min": 30.0},
+        {"slot_id": "S13", "remaining": 13, "capacity": 15, "eta_min": 19.0}
+      ],
+      "recent_load_series": [0.6, 0.6, 0.6, 0.6, 0.6, 0.6],
+      "raw_logit": 1.15,
+      "status": "constant_load_series"
+    },
+    {
+      "plant_id": "PLANT_SH_JIADING",
+      "zone_id": "CBD_HONGQIAO",
+      "telemetry_ts": 1733398800,
+      "dry_clean_load": 140.0,
+      "dry_clean_capacity": 160.0,
+      "pressing_load": 95.0,
+      "pressing_capacity": 120.0,
+      "courier_slots": [
+        {"slot_id": "S09", "remaining": 5, "capacity": 16, "eta_min": 42.0},
+        {"slot_id": "S10", "remaining": 6, "capacity": 16, "eta_min": 39.0}
+      ],
+      "recent_load_series": [0.81, 0.85, 0.87, 0.86, 0.88],
+      "raw_logit": 2.95,
+      "status": "stale_timeout"
+    },
+    {
+      "plant_id": "PLANT_SH_SONGJIANG",
+      "zone_id": "CBD_JINGAN",
+      "telemetry_ts": 1733399960,
+      "dry_clean_load": 495.0,
+      "dry_clean_capacity": 150.0,
+      "pressing_load": 410.0,
+      "pressing_capacity": 120.0,
+      "courier_slots": [
+        {"slot_id": "S09", "remaining": 0, "capacity": 12, "eta_min": 95.0},
+        {"slot_id": "S10", "remaining": 1, "capacity": 12, "eta_min": 88.0},
+        {"slot_id": "S11", "remaining": 0, "capacity": 12, "eta_min": 110.0},
+        {"slot_id": "S12", "remaining": 1, "capacity": 12, "eta_min": 92.0},
+        {"slot_id": "S13", "remaining": 0, "capacity": 12, "eta_min": 105.0},
+        {"slot_id": "S14", "remaining": 1, "capacity": 12, "eta_min": 99.0},
+        {"slot_id": "S15", "remaining": 0, "capacity": 12, "eta_min": 108.0},
+        {"slot_id": "S16", "remaining": 1, "capacity": 12, "eta_min": 96.0}
+      ],
+      "recent_load_series": [2.85, 3.05, 3.22, 3.30, 3.41],
+      "raw_logit": 4.85,
+      "status": "ood_overload"
+    }
+  ]
+}

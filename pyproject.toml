@@ -1,0 +1,14 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "laundry-route-feats"
+version = "0.1.0"
+description = "Intra-city central wash-plant feature stream, anti-leakage watermark shield, and zone fallback dispatch feature compiler"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]

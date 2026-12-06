@@ -1,0 +1,25 @@
+{
+  "service": "laundry_route_feats",
+  "seed": 5714,
+  "lookback_sec": 86400,
+  "oof_folds": 5,
+  "oof_smoothing_prior": 12.0,
+  "welford_eps": 1e-8,
+  "telemetry_timeout_sec": 300,
+  "ood_mahalanobis_threshold": 3.25,
+  "ece_temperature": 1.38,
+  "psi_warn_threshold": 0.15,
+  "psi_alert_threshold": 0.25,
+  "psi_floor_eps": 1e-6,
+  "max_sequence_slots": 8,
+  "batch_parity_atol": 1e-6,
+  "default_generation": {
+    "generation_id": "gen_202612_v1",
+    "version": 1,
+    "effective_from": 1700000000,
+    "effective_to": 1800000000,
+    "feature_bins": 10,
+    "dry_clean_weight": 0.58,
+    "pressing_weight": 0.42
+  }
+}

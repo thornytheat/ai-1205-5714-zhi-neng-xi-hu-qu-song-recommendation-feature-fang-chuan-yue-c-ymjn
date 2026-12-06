@@ -1,0 +1,16 @@
+services:
+  laundry-route-feats:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-18614}:8000"
+    environment:
+      LAUNDRY_DB_PATH: ${LAUNDRY_DB_PATH:-/tmp/laundry_route_feats/state.sqlite3}
+      LAUNDRY_POLICY_PATH: ${LAUNDRY_POLICY_PATH:-/app/configs/policy.json}
+      LAUNDRY_SEED: ${LAUNDRY_SEED:-5714}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
